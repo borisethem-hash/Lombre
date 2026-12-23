@@ -6,25 +6,24 @@ import { INQUIRY_TYPES } from '@/lib/site'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 
-export type ContactField = 'type' | 'name' | 'organization' | 'email' | 'phone' | 'message' | 'consent'
+export type ContactField = 'type' | 'name' | 'email' | 'message' | 'consent'
 export type ContactState = { errors?: Partial<Record<ContactField, string>>; message?: string; values?: Partial<Record<ContactField, string>> }
 
-const LIMITS = { type: 30, name: 80, organization: 120, email: 254, phone: 30, message: 5000 } as const
+const LIMITS = { type: 30, name: 80, email: 254, message: 5000 } as const
 
 export async function sendInquiry(_prev: ContactState, form: FormData): Promise<ContactState> {
   const get = (k: string) => String(form.get(k) ?? '').trim()
   const v = {
-    type: get('type'), name: get('name').replace(/[\r\n]+/g, ' '), organization: get('organization').replace(/[\r\n]+/g, ' '),
-    email: get('email'), phone: get('phone'), message: get('message'),
+    type: get('type'), name: get('name').replace(/[\r\n]+/g, ' '),
+    email: get('email'), message: get('message'),
   }
   const consent = get('consent')
   const errors: ContactState['errors'] = {}
   const typeLabel = INQUIRY_TYPES.find((t) => t.value === v.type)?.label
-  if (!typeLabel) errors.type = 'お問い合わせ種別を選択してください'
+  if (!typeLabel) errors.type = 'お問い合わせ内容を選択してください'
   if (!v.name) errors.name = 'お名前を入力してください'
   if (!v.email) errors.email = 'メールアドレスを入力してください'
   else if (!/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(v.email)) errors.email = 'メールアドレスの形式をご確認ください（例：name@example.com）'
-  if (v.phone && !/^[0-9０-９+＋\-ー－() （）]{8,}$/.test(v.phone)) errors.phone = '電話番号の形式をご確認ください'
   if (!v.message) errors.message = 'ご相談内容を入力してください'
   if (consent !== 'on') errors.consent = '個人情報保護方針への同意が必要です'
   for (const [k, max] of Object.entries(LIMITS) as [keyof typeof LIMITS, number][]) {
@@ -44,8 +43,7 @@ export async function sendInquiry(_prev: ContactState, form: FormData): Promise<
   try {
     const s = await payload.findGlobal({ slug: 'contact-settings' })
     const content = [
-      `お問い合わせ種別：${typeLabel}`, `お名前：${v.name}`, ...(v.organization ? [`企業名・団体名：${v.organization}`] : []),
-      `メールアドレス：${v.email}`, ...(v.phone ? [`電話番号：${v.phone}`] : []), '', 'ご相談内容：', v.message,
+      `お問い合わせ内容：${typeLabel}`, `お名前：${v.name}`, `メールアドレス：${v.email}`, '', 'ご相談内容：', v.message,
     ].join('\n')
     const to = s.notifyTo || process.env.CONTACT_TO
     const mailReady = Boolean(process.env.SMTP_HOST && to)

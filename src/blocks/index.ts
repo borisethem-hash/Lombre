@@ -37,8 +37,8 @@ export const ImageBlock: Block = {
     {
       name: 'size', label: '表示サイズ', type: 'select', defaultValue: 'normal', required: true,
       options: [
-        { label: '本文幅', value: 'normal' },
-        { label: '本文より広い', value: 'wide' },
+        { label: '標準', value: 'normal' },
+        { label: '広い', value: 'wide' },
         { label: '画面いっぱい', value: 'full' },
       ],
     },

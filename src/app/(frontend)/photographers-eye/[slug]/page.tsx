@@ -1,15 +1,13 @@
 import { ArticleBody } from '@/components/ArticleBody'
 import { Gallery } from '@/components/Gallery'
 import { Photo } from '@/components/Photo'
-import { PageEnd } from '@/components/Promos'
-import { Breadcrumbs, CardGrid, JsonLd, Lines, SectionHead } from '@/components/Sections'
+import { CardGrid, Credits, JsonLd, Lines, SectionHead, SnsLinks, Who } from '@/components/Sections'
 import { Share } from '@/components/Share'
 import { ViewTracker } from '@/components/Trackers'
-import { formatDate } from '@/lib/format'
-import { getArticle, getManualRelated, pickArticles, rel } from '@/lib/queries'
+import { getArticle, getManualRelated, pickArticles, rel, rels } from '@/lib/queries'
 import { articleJsonLd, articleMeta } from '@/lib/seo'
 import { SITE_URL } from '@/lib/site'
-import type { Media } from '@/payload-types'
+import type { Media, Tag } from '@/payload-types'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
@@ -25,37 +23,30 @@ export default async function Page({ params }: P) {
   if (!a) notFound()
   const [[interview], related] = await Promise.all([pickArticles('interviews', a.interview ? [a.interview] : []), getManualRelated(a.related)])
   const photographer = rel(a.photographer)
+  const main = rel<Media>(a.mainImage)
   const photos = (a.photos ?? []).flatMap((p) => { const media = rel<Media>(p.image); return media ? [{ media, caption: p.caption || media.caption }] : [] })
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Photographer’s Eye', href: '/photographers-eye' }, { label: a.personName }]} />
-      <article className="eye wrap">
-        <div className="eye__pic">
-          <Photo media={rel<Media>(a.mainImage)} sizes="(min-width: 960px) 620px, 100vw" priority className="shade shade--on" />
-          <p className="credit">{photographer && <>Photo: {photographer.name}</>}{a.credit && <span>{a.credit}</span>}</p>
-          {interview && <Link href={`/interview/${interview.slug}`} className="btn">{interview.personName}のインタビューを読む</Link>}
-        </div>
-        <div className="eye__text">
-          <p className="cat">Photographer’s Eye</p>
-          <h1><Lines text={a.title} /></h1>
-          <p className="who who--lg"><b>{a.personName}</b>{a.company && <span>{a.company}</span>}</p>
-          <p className="ahead__meta"><time dateTime={a.publishedAt ?? undefined}>{formatDate(a.publishedAt)}</time>{photographer && <span>写真・文：{photographer.name}</span>}</p>
-          <ArticleBody blocks={a.body} />
-          {photographer?.bio && (
-            <aside className="profile profile--line" aria-labelledby="ph-h">
-              {rel<Media>(photographer.photo) && <Photo media={rel<Media>(photographer.photo)} ratio="1 / 1" sizes="100px" />}
-              <div><h2 id="ph-h"><span lang="en">Photographer</span></h2><p><b>{photographer.name}</b></p><p>{photographer.bio}</p></div>
-            </aside>
-          )}
+      <article className="wrap">
+        <div className="eye">
+          <Photo media={main} ratio={main?.width && main.height ? `${Math.max(main.width / main.height, 593 / 678)}` : '593 / 678'} sizes="(min-width: 1260px) 593px, (min-width: 960px) 50vw, 100vw" priority className="eye__pic" />
+          <div className="eye__text">
+            <h1><Lines text={a.title} /></h1>
+            <Who company={a.company} name={a.personName} />
+            <ArticleBody blocks={a.body} layout="eye" />
+            {photographer?.bio && <p className="eye__by"><b>{photographer.name}</b>{photographer.role && `（${photographer.role}）`}<br />{photographer.bio}</p>}
+            <Credits publishedAt={a.publishedAt} photographer={photographer?.name} credit={a.credit} tags={rels<Tag>(a.tags)} />
+          </div>
+          {interview && <p className="eye__btn"><Link href={`/interview/${interview.slug}`} className="btn btn--person">この人物の取材記事へ</Link></p>}
         </div>
         {photos.length > 0 && <section className="eye__photos" aria-label="その他の写真"><Gallery photos={photos} /></section>}
         <footer className="eye__foot">
-          <Share url={`${SITE_URL}/photographers-eye/${a.slug}`} title={a.title} />
-          <p className="center"><Link href="/photographers-eye" className="btn">Photographer’s Eye一覧へ戻る</Link></p>
+          <Share url={`${SITE_URL}/photographers-eye/${a.slug}`} title={a.title} native />
+          <p className="center"><Link href="/photographers-eye" className="btn btn--eye">Photographer’s Eye 一覧へ</Link></p>
         </footer>
       </article>
-      {related.length > 0 && <section className="sec wrap"><SectionHead en="Related" ja="関連記事" /><CardGrid items={related} /></section>}
-      <PageEnd />
+      {related.length > 0 && <section className="sec wrap"><SectionHead>関連記事</SectionHead><CardGrid items={related} /></section>}
+      <SnsLinks />
       <ViewTracker type="photographers-eye" id={a.id} title={a.title} category="Photographer’s Eye" />
       <JsonLd data={articleJsonLd('photographers-eye', a)} />
     </>

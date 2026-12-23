@@ -25,6 +25,7 @@ await backup(src, path.join(tmp, 'test.db'))
 src.close()
 const testDb = new DatabaseSync(path.join(tmp, 'test.db'))
 testDb.exec('DELETE FROM users')
+testDb.exec('UPDATE site_settings SET show_search = 1') // 初期設定ではオフの検索機能も確認する
 testDb.close()
 cpSync(process.env.MEDIA_DIR || 'media', path.join(tmp, 'media'), { recursive: true })
 

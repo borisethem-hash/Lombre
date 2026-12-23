@@ -1,4 +1,3 @@
-import { Breadcrumbs } from '@/components/Sections'
 import { pageMeta } from '@/lib/seo'
 import { INQUIRY_TYPES } from '@/lib/site'
 import { ContactForm } from './ContactForm'
@@ -8,13 +7,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const { type } = await searchParams
   const initial = INQUIRY_TYPES.some((t) => t.value === type) ? type! : ''
   return (
-    <>
-      <Breadcrumbs items={[{ label: 'お問い合わせ' }]} />
-      <div className="guide">
-        <h1 className="ptitle">お問い合わせ</h1>
-        <p className="guide__lead">取材・撮影・特集記事の掲載・協賛のご依頼、その他のご相談を承ります。以下のフォームよりお送りください。</p>
+      <div className="guide guide--contact">
+        <h1 className="ptitle">お問い合わせ内容</h1>
         <ContactForm key={initial} initialType={initial} />
       </div>
-    </>
   )
 }

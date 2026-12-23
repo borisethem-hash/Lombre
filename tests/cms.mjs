@@ -84,11 +84,14 @@ export async function cmsTests({ base }, t) {
   await t('TOPのメイン記事・おすすめ・表示切替を変更できる', async () => {
     const before = (await api('GET', '/globals/home?depth=0')).json
     assert.equal((await api('POST', '/globals/home', { main: doc.id, recommended: [doc.id], showEye: false }, admin)).status, 200)
+    const mainOf = (html) => html.match(/<a [^>]*class="top__pic"[^>]*>/)[0]
+    const eyeHead = 'shead--center">Photographer’s Eye</h2>'
     const h = (await page('/')).text
-    assert.ok(h.split('hero__main')[1].slice(0, 3000).includes('/interview/e2e-pub')); assert.ok(!h.includes('カメラマンの視点</span>'))
-    assert.ok(h.split('Recommended')[1].includes('e2e-pub'))
+    assert.match(mainOf(h), /\/interview\/e2e-pub"/); assert.ok(!h.includes(eyeHead), 'Photographer’s Eyeの枠が消える')
+    assert.ok(h.split('>今週のおすすめ</h2>')[1].split('</section>')[0].includes('/interview/e2e-pub'))
     await api('POST', '/globals/home', { main: before.main, recommended: before.recommended, showEye: true }, admin)
-    assert.ok((await page('/')).text.split('hero__main')[1].slice(0, 3000).includes('/interview/toko-minase'))
+    const h2 = (await page('/')).text
+    assert.match(mainOf(h2), /\/interview\/toko-minase"/); assert.ok(h2.includes(eyeHead))
   })
   await t('人気記事：閲覧数が多い記事が先頭に出る', async () => {
     const target = (await api('GET', '/interviews?where[slug][equals]=clara-voss')).json.docs[0]
@@ -98,7 +101,7 @@ export async function cmsTests({ base }, t) {
     assert.equal(row.count, 25, '同時アクセスでも正確に数える')
     assert.equal((await fetch(`${base}/api/views`, { method: 'POST', body: '{"type":"users","id":1}' })).status, 400)
     await api('POST', '/globals/home', { showPopular: true }, admin)
-    assert.ok((await page('/')).text.split('Popular')[1].slice(0, 2500).includes('clara-voss'))
+    assert.equal((await page('/')).text.split('>人気記事</h2>')[1].match(/href="(\/interview\/[^"]+)"/)[1], '/interview/clara-voss')
   })
   await t('カテゴリーを追加すると一覧ページとメニューに反映される', async () => {
     assert.equal((await api('POST', '/categories', { name: 'Science', nameJa: '科学', slug: 'science', order: 50 }, admin)).status, 201)

@@ -15,5 +15,5 @@ export async function generateMetadata({ params, searchParams }: P) {
 }
 export default async function Page({ params, searchParams }: P) {
   const c = await find((await params).slug)
-  return <InterviewList page={pageParam((await searchParams).page)} path={`/category/${c.slug}`} title={c.name} titleJa={c.nameJa ?? 'カテゴリー'} current={c.slug} where={{ category: { equals: c.id } }} />
+  return <InterviewList page={pageParam((await searchParams).page)} path={`/category/${c.slug}`} title={`${c.name}の記事一覧`} current={c.slug} where={{ category: { equals: c.id } }} />
 }

@@ -44,7 +44,7 @@ const ALT: Record<string, string> = {
 const media: Record<string, number> = {}
 const focalOf: Record<string, [number, number]> = Object.fromEntries(interviews.map((i) => [i.photo, i.focal]))
 for (const [name, alt] of Object.entries(ALT)) {
-  const f = focalOf[name] ?? [50, name === 'editor' ? 36 : name === 'writer' ? 46 : 50]
+  const f = focalOf[name] ?? [name === 'dusk' ? 88 : 50, name === 'editor' ? 36 : name === 'writer' ? 46 : 50]
   const doc = await payload.create({
     collection: 'media', filePath: path.join(dir, 'photos', `${name}.jpg`),
     data: { alt, credit: 'Unsplash（サンプル）', focalX: f[0], focalY: f[1] },
@@ -54,7 +54,7 @@ for (const [name, alt] of Object.entries(ALT)) {
 payload.logger.info(`画像 ${Object.keys(media).length} 件`)
 
 const cats: Record<string, number> = {}
-for (const [i, [slug, name, nameJa]] of ([['business', 'Business', 'ビジネス'], ['art', 'Art', '芸術'], ['creative', 'Creative', 'クリエイティブ'], ['sports', 'Sports', 'スポーツ']] as const).entries()) {
+for (const [i, [slug, name, nameJa]] of ([['art', 'Art', '芸術'], ['business', 'Business', 'ビジネス'], ['creative', 'Creative', 'クリエイティブ'], ['sports', 'Sports', 'スポーツ']] as const).entries()) {
   cats[slug] = (await payload.create({ collection: 'categories', data: { slug, name, nameJa, order: (i + 1) * 10 } })).id
 }
 const tags: Record<string, number> = {}
@@ -66,7 +66,7 @@ const editor = await member('神谷 修', 'Osamu Kamiya', '編集長', 'editor',
 const photographer = await member('三森 灯', 'Akari Mimori', 'カメラマン', 'photog', '自然光での人物撮影を中心に活動。取材のあいだ、ほとんど話さず、よく笑う。Photographer’s Eyeを担当。（サンプル）')
 const writer = await member('藤代 直', 'Nao Fujishiro', 'ライター', 'writer', '聞き書きを専門とするライター。録音は二度聞き、三度目はメモだけを見て書く。（サンプル）')
 
-const img = (name: string, size: 'normal' | 'wide' | 'full' = 'normal') => ({ blockType: 'image' as const, image: media[name], size })
+const img = (name: string) => ({ blockType: 'image' as const, image: media[name], size: 'normal' as const })
 const text = (t: string) => ({ blockType: 'text' as const, content: rich(t) })
 const h = (t: string) => ({ blockType: 'heading' as const, text: t, level: 'h2' as const })
 const quote = (t: string, source?: string) => ({ blockType: 'quote' as const, text: t, source })
@@ -82,10 +82,10 @@ for (const i of interviews) {
       writer: i.days % 2 ? writer : editor, photographer,
       body: [
         text(i.intro),
-        ...i.sections.flatMap((s, n) => [
+        ...i.sections.flatMap((s) => [
           h(s.h),
           ...s.qa.slice(0, 1).map(([question, a]) => ({ blockType: 'qa' as const, question, answer: rich(a) })),
-          ...(s.img ? [img(s.img, n === 0 ? 'wide' : 'normal')] : []),
+          ...(s.img ? [img(s.img)] : []),
           ...s.qa.slice(1).map(([question, a]) => ({ blockType: 'qa' as const, question, answer: rich(a) })),
           ...(s.quote ? [quote(s.quote, i.name)] : []),
         ]),
@@ -113,7 +113,7 @@ for (const f of features) {
     collection: 'features',
     data: {
       _status: 'published', title: f.title, slug: f.slug, publishedAt: daysAgo(f.days), companyName: f.name, excerpt: f.excerpt, mainImage: media[f.photo], writer, photographer,
-      body: f.body.map(([k, v]) => (k === 'h' ? h(v) : k === 'i' ? img(v, 'wide') : k === 'q' ? quote(v, f.name) : text(v))),
+      body: f.body.map(([k, v]) => (k === 'h' ? h(v) : k === 'i' ? img(v) : k === 'q' ? quote(v, f.name) : text(v))),
       gallery: f.gallery.map((g) => media[g]),
       companyInfo: { summary: f.summary, address: f.address, business: f.business, rows: f.rows.map(([label, value]) => ({ label, value })) },
     },
@@ -126,15 +126,14 @@ await payload.updateGlobal({
   slug: 'site-settings',
   data: {
     description: '人物へのインタビューと写真を通じて、その人の価値観、人生観、これまでの歩みを掘り下げるWebメディア。',
-    tagline: '光を当てるだけでは、\n見えないものがある。\n影の濃さが、\nその人の輪郭になる。',
-    sns: ([['x', 'https://x.com/'], ['instagram', 'https://www.instagram.com/'], ['facebook', 'https://www.facebook.com/'], ['youtube', 'https://www.youtube.com/'], ['line', 'https://line.me/'], ['note', 'https://note.com/']] as const).map(([platform, url]) => ({ platform, url })),
+    showSearch: false,
+    sns: ([['line', 'https://line.me/'], ['instagram', 'https://www.instagram.com/'], ['x', 'https://x.com/'], ['facebook', 'https://www.facebook.com/'], ['note', 'https://note.com/'], ['youtube', 'https://www.youtube.com/']] as const).map(([platform, url]) => ({ platform, url })),
   },
 })
 await payload.updateGlobal({
   slug: 'about',
   data: {
     image: media.dusk, members: [editor, photographer, writer],
-    statement: '影は、光のあった証。\nその人が立ってきた場所を、\n静かに写しとる。',
     lead: 'L’ombre（ロンブル）は、フランス語で「影」を意味します。\n\n肩書きや実績は、その人に当たる光のようなもの。私たちが知りたいのは、光の反対側にのびる影のほうです。迷った時間、選ばなかった道、誰にも話してこなかった理由。そこに、その人だけの輪郭があると考えています。',
     sections: [
       { heading: '聞く、写す、残す', body: '一人の人物に時間をかけて話を聞き、写真とともに記事として残します。結論を急がず、言葉になる前の沈黙も大切にします。' },
@@ -146,7 +145,7 @@ await payload.updateGlobal({
 await payload.updateGlobal({
   slug: 'interview-request',
   data: {
-    title: '取材依頼', buttonLabel: '取材を依頼する', image: media.polaroid,
+    title: '取材依頼', buttonLabel: '取材依頼へ', image: media.polaroid,
     lead: 'L’ombreでは、様々な分野で活躍する方への取材を行っています。自薦・他薦は問いません。あなたの歩みや、紹介したい方のお話をお聞かせください。',
     sections: [
       { heading: '取材概要', body: '取材時間は撮影を含めて2〜3時間程度です。\nご指定の場所へ伺うほか、オンラインでの取材にも対応します。\n原稿は公開前にご確認いただけます。' },
@@ -158,7 +157,7 @@ await payload.updateGlobal({
 await payload.updateGlobal({
   slug: 'shooting-request',
   data: {
-    title: '撮影依頼', buttonLabel: '撮影を依頼する', image: media.camera,
+    title: '撮影依頼', buttonLabel: '撮影依頼へ', image: media.camera,
     lead: 'L’ombreのカメラマンが、プロフィール写真や企業・店舗の撮影を承ります。その方らしさが伝わる一枚を、対話を重ねながら撮影します。',
     sections: [
       { heading: '撮影概要', body: '事前のお打ち合わせで、用途やご希望の雰囲気を伺います。\n撮影当日の所要時間は、内容により1〜4時間程度です。\n補正後のデータを納品いたします。' },
@@ -170,7 +169,7 @@ await payload.updateGlobal({
 await payload.updateGlobal({
   slug: 'sponsorship',
   data: {
-    title: '協賛について', buttonLabel: '協賛について問い合わせる', image: media.towers,
+    title: '協賛について', buttonLabel: '協賛についてのお問い合わせへ', image: media.towers,
     lead: 'L’ombreの活動に共感し、ともにメディアを育ててくださる企業・個人の皆さまを募集しています。',
     sections: [
       { heading: '協賛の目的', body: 'いただいた協賛金は、取材・撮影・記事制作の費用に充て、人の歩みを丁寧に記録し続けるために活用します。' },
@@ -185,7 +184,7 @@ await payload.updateGlobal({
     lead: '【サンプル文章】正式な文章は、発注者様の確定稿に差し替えてください。\n\nL’ombre（以下「当メディア」）は、お預かりする個人情報の重要性を認識し、以下の方針に基づき適切に取り扱います。',
     enactedAt: '制定日：（確定後に記載）',
     sections: [
-      { heading: '取得する情報', body: '当メディアは、お問い合わせフォームを通じて、お名前、メールアドレス、企業名・団体名、電話番号、ご相談内容を取得します。' },
+      { heading: '取得する情報', body: '当メディアは、お問い合わせフォームを通じて、お名前、メールアドレス、ご相談内容を取得します。' },
       { heading: '利用目的', body: '取得した情報は、お問い合わせへの回答、取材・撮影・協賛等のご連絡、サービス改善のために利用します。' },
       { heading: '第三者への提供', body: '法令に基づく場合を除き、ご本人の同意なく第三者に個人情報を提供することはありません。' },
       { heading: 'アクセス解析について', body: '当サイトでは、利用状況の把握のためにアクセス解析ツールを使用する場合があります。収集される情報に、個人を特定するものは含まれません。' },

@@ -1,6 +1,5 @@
 import { Photo } from '@/components/Photo'
 import { PageEnd } from '@/components/Promos'
-import { Breadcrumbs, SectionHead } from '@/components/Sections'
 import { db, rel, rels } from '@/lib/queries'
 import { pageMeta } from '@/lib/seo'
 import type { Media, Member } from '@/payload-types'
@@ -17,28 +16,22 @@ export default async function Page() {
   const members = rels<Member>(a.members)
   return (
     <>
-      <Breadcrumbs items={[{ label: 'L’ombreについて' }]} />
       <div className="wrap about">
-        <Photo media={rel<Media>(a.image)} ratio="21 / 9" sizes="(min-width: 1360px) 1280px, 100vw" priority className="shade shade--on about__pic" />
-        <div className="about__intro">
-          <div><h1 className="h-min">L’ombreについて</h1><p className="about__lead">{a.lead}</p></div>
-          {a.statement && <p className="tate tate--lg">{a.statement}</p>}
-        </div>
-        <div className="about__terms">{(a.sections ?? []).map((s) => <section key={s.id}><h2>{s.heading}</h2><p>{s.body}</p></section>)}</div>
-      </div>
-      {members.length > 0 && (
-        <section className="sec wrap">
-          <SectionHead en="Members" ja="運営メンバー" />
-          <div className="members">
+        <Photo media={rel<Media>(a.image)} sizes="(min-width: 1260px) 1146px, 100vw" priority className="about__pic" />
+        <h1>L’ombreについて</h1>
+        <p className="about__lead">{a.lead}</p>
+        {(a.sections ?? []).map((s) => <section key={s.id}><h2>{s.heading}</h2><p className="about__lead">{s.body}</p></section>)}
+        {members.length > 0 && (
+          <section className="members" aria-label="運営メンバー">
             {members.map((m) => (
               <article key={m.id}>
-                <Photo media={rel<Media>(m.photo)} ratio="3 / 2" sizes="(min-width: 800px) 560px, 100vw" className="shade" />
-                <div><p className="members__role">{m.role}</p><h3>{m.name}{m.nameEn && <span lang="en">{m.nameEn}</span>}</h3><p className="members__bio">{m.bio}</p></div>
+                <Photo media={rel<Media>(m.photo)} sizes="(min-width: 1260px) 530px, (min-width: 800px) 45vw, 100vw" />
+                <div><h2>{m.name}</h2>{m.role && <p className="members__role">{m.role}</p>}<p>{m.bio}</p></div>
               </article>
             ))}
-          </div>
-        </section>
-      )}
+          </section>
+        )}
+      </div>
       <PageEnd />
     </>
   )

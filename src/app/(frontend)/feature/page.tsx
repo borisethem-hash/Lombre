@@ -1,6 +1,6 @@
 import { Photo } from '@/components/Photo'
 import { PageEnd } from '@/components/Promos'
-import { Breadcrumbs, Lines, Pagination } from '@/components/Sections'
+import { Lines, Pagination } from '@/components/Sections'
 import { pageParam } from '@/lib/format'
 import { listArticles, thumbOf } from '@/lib/queries'
 import { pageMeta } from '@/lib/seo'
@@ -19,16 +19,17 @@ export default async function Page({ searchParams }: P) {
   if (page > 1 && !docs.length) notFound()
   return (
     <>
-      <Breadcrumbs items={[{ label: '特集記事' }]} />
-      <div className="wrap">
-        <header className="phead"><h1><span lang="en">Feature</span><small>特集記事</small></h1><p>{LEAD}</p></header>
+      <div className="wrap wrap--rows">
+        <header className="phead phead--feature"><h1>特集記事</h1><p>{LEAD}</p></header>
         {docs.length ? (
           <div className="rows">
             {docs.map((d, i) => (
               <article key={d.id}><Link href={`/feature/${d.slug}`}>
-                <Photo media={thumbOf(d)} ratio="16 / 9" sizes="(min-width: 800px) 640px, 40vw" priority={i < 2} className="shade" alt="" />
+                <div className="rows__pic">
+                  <Photo media={thumbOf(d)} sizes="(min-width: 1260px) 616px, 55vw" priority={i < 2} alt="" />
+                  <p>{d.companyName}</p>
+                </div>
                 <div>
-                  <p className="rows__name">{d.companyName}</p>
                   <h2><Lines text={d.title} /></h2>
                   <p className="rows__text">{d.excerpt}</p>
                 </div>

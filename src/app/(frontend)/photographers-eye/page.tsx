@@ -1,5 +1,5 @@
 import { PageEnd } from '@/components/Promos'
-import { Breadcrumbs, CardGrid, Pagination } from '@/components/Sections'
+import { CardGrid, Pagination } from '@/components/Sections'
 import { pageParam } from '@/lib/format'
 import { listArticles } from '@/lib/queries'
 import { pageMeta } from '@/lib/seo'
@@ -17,9 +17,8 @@ export default async function Page({ searchParams }: P) {
   if (page > 1 && !docs.length) notFound()
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Photographer’s Eye' }]} />
       <div className="wrap">
-        <header className="phead"><h1><span lang="en">Photographer’s Eye</span><small>カメラマンの視点</small></h1><p>{LEAD}</p></header>
+        <header className="phead"><h1>Photographer’s Eye</h1><p>{LEAD}</p></header>
         <h2 className="sr">記事一覧</h2>
         {docs.length ? <CardGrid items={docs.map((doc) => ({ type: 'photographers-eye' as const, doc }))} priorityCount={3} /> : <p className="empty">記事は準備中です。公開までお待ちください。</p>}
         <Pagination page={page} totalPages={totalPages} path="/photographers-eye" />

@@ -3,8 +3,6 @@ import { pageMeta } from '@/lib/seo'
 import type { Media } from '@/payload-types'
 import Link from 'next/link'
 import { cache } from 'react'
-import { Photo } from './Photo'
-import { SnsLinks, Breadcrumbs } from './Sections'
 
 type Slug = 'interview-request' | 'shooting-request' | 'sponsorship'
 const get = cache(async (slug: Slug) => (await db()).findGlobal({ slug, depth: 1 }))
@@ -18,18 +16,13 @@ export const guideMeta = async (slug: Slug) => {
 export async function GuidePage({ slug, type }: { slug: Slug; type: string }) {
   const g = await get(slug)
   return (
-    <>
-      <Breadcrumbs items={[{ label: g.title }]} />
-      <div className="guide">
-        <h1 className="ptitle">{g.title}</h1>
-        {g.lead && <p className="guide__lead">{g.lead}</p>}
-        {rel<Media>(g.image) && <Photo media={rel<Media>(g.image)} ratio="21 / 9" sizes="(min-width: 860px) 820px, 100vw" priority className="shade shade--on" />}
-        <div className="terms">
-          {(g.sections ?? []).map((s) => <section key={s.id}><h2>{s.heading}</h2><p>{s.body}</p></section>)}
-        </div>
-        <p className="center"><Link href={`/contact?type=${type}`} className="btn btn--solid btn--lg" data-cta={g.buttonLabel}>{g.buttonLabel}</Link></p>
+    <div className="guide">
+      <h1 className="ptitle">{g.title}</h1>
+      <div className="terms">
+        {g.lead && <section><h2>{g.title}</h2><p>{g.lead}</p></section>}
+        {(g.sections ?? []).map((s) => <section key={s.id}><h2>{s.heading}</h2><p>{s.body}</p></section>)}
       </div>
-      <SnsLinks />
-    </>
+      <p className="center"><Link href={`/contact?type=${type}`} className="btn btn--guide" data-cta={g.buttonLabel}>{g.buttonLabel}</Link></p>
+    </div>
   )
 }

@@ -43,7 +43,8 @@ export const About = base({
   label: 'L’ombreについて',
   fields: [
     { name: 'image', label: 'メインビジュアル', type: 'upload', relationTo: 'media' },
-    { name: 'statement', label: 'コンセプト文（縦書きで表示）', type: 'textarea' },
+    // 現在のデザインでは表示しない（入力済みの内容を残すため列は維持）
+    { name: 'statement', label: 'コンセプト文', type: 'textarea', admin: { hidden: true } },
     { name: 'lead', label: 'L’ombreについての説明', type: 'textarea', admin: { rows: 8 } },
     { ...sections, name: 'sections', label: 'メディアの目的・コンセプト' } as Field,
     { name: 'members', label: '運営メンバー（表示順）', type: 'relationship', relationTo: 'members', hasMany: true },
@@ -55,7 +56,7 @@ const guide = (slug: string, label: string): GlobalConfig => base({
   fields: [
     { name: 'title', label: 'ページタイトル', type: 'text', required: true },
     { name: 'lead', label: '説明文', type: 'textarea' },
-    { name: 'image', label: '画像', type: 'upload', relationTo: 'media' },
+    { name: 'image', label: 'SNS共有用の画像（OGP）', type: 'upload', relationTo: 'media', admin: { description: 'ページには表示されません。SNSで共有されたときに使われます。' } },
     sections,
     { name: 'buttonLabel', label: 'ボタンの文字', type: 'text', required: true },
   ],
@@ -91,7 +92,7 @@ export const SiteSettings = base({
   label: 'サイト設定',
   fields: [
     { name: 'description', label: 'サイトの説明文（検索結果・SNS共有用）', type: 'textarea', required: true, defaultValue: '人物へのインタビューと写真を通じて、価値観、人生観、これまでの歩みを掘り下げるWebメディア。' },
-    { name: 'tagline', label: 'キャッチコピー（TOPページに縦書きで表示）', type: 'textarea' },
+    { name: 'tagline', label: 'キャッチコピー', type: 'textarea', admin: { hidden: true } }, // 現在のデザインでは表示しない
     { name: 'ogImage', label: '共通のOGP画像', type: 'upload', relationTo: 'media' },
     {
       name: 'sns', label: '公式SNS', type: 'array', labels: { singular: 'SNS', plural: 'SNS' }, maxRows: 7,
@@ -107,7 +108,7 @@ export const SiteSettings = base({
       ],
     },
     { name: 'popularDays', label: '人気記事の集計期間（日）', type: 'number', required: true, defaultValue: 30, min: 1, max: 365 },
-    { name: 'showSearch', label: '記事検索を表示する', type: 'checkbox', defaultValue: true, admin: { description: '初期リリースに含めない場合はオフにしてください（検索ページも非公開になります）。' } },
+    { name: 'showSearch', label: '記事検索を表示する', type: 'checkbox', defaultValue: true, admin: { description: 'オンにすると、ヘッダーに検索アイコンが付き、検索ページが公開されます。' } },
     { name: 'gaId', label: 'Google Analytics 4 測定ID', type: 'text', validate: (v: unknown) => !v || /^G-[A-Z0-9]+$/.test(String(v)) || 'G- から始まる測定IDを入力してください' },
     { name: 'searchConsole', label: 'Search Console 確認コード', type: 'text', admin: { description: 'HTMLタグ方式の content の値だけを入力します。' } },
   ],

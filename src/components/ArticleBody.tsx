@@ -5,21 +5,24 @@ import Link from 'next/link'
 import { Gallery } from './Gallery'
 import { Photo } from './Photo'
 
-export function Figure({ media, caption, sizes, className }: { media?: Media; caption?: string | null; sizes: string; className?: string }) {
+function Figure({ media, caption, sizes, className, ratio }: { media?: Media; caption?: string | null; sizes: string; className?: string; ratio?: string }) {
   if (!media) return null
   const text = caption || media.caption
   return (
     <figure className={className}>
-      <Photo media={media} sizes={sizes} />
+      <Photo media={media} sizes={sizes} ratio={(media.width ?? 3) >= (media.height ?? 2) ? ratio : undefined} />
       {(text || media.credit) && <figcaption>{text}{media.credit && <span>Photo: {media.credit}</span>}</figcaption>}
     </figure>
   )
 }
 
+/** 本文内の写真（横位置）の縦横比。縦位置の写真は切り取らずに表示する */
+const RATIO = { interview: '592 / 378', feature: '884 / 319', eye: undefined }
+
 /** CMSで組み立てたブロックを、登録された順に描画する */
-export function ArticleBody({ blocks }: { blocks: Interview['body'] }) {
+export function ArticleBody({ blocks, layout }: { blocks: Interview['body']; layout: keyof typeof RATIO }) {
   return (
-    <div className="prose">
+    <div className={`prose prose--${layout}`}>
       {(blocks ?? []).map((b) => {
         switch (b.blockType) {
           case 'heading':
@@ -34,9 +37,9 @@ export function ArticleBody({ blocks }: { blocks: Interview['body'] }) {
               </div>
             )
           case 'image':
-            return <Figure key={b.id} media={rel<Media>(b.image)} caption={b.caption} className={`fig fig--${b.size}`} sizes={b.size === 'full' ? '100vw' : b.size === 'wide' ? '(min-width: 1120px) 1040px, 100vw' : '(min-width: 760px) 700px, 100vw'} />
+            return <Figure key={b.id} media={rel<Media>(b.image)} caption={b.caption} className={`fig fig--${b.size}`} ratio={b.size === 'normal' ? RATIO[layout] : undefined} sizes={b.size === 'full' ? '100vw' : '(min-width: 1260px) 1177px, 100vw'} />
           case 'gallery':
-            return <div key={b.id} className="fig--wide"><Gallery photos={rels<Media>(b.images).map((m) => ({ media: m, caption: m.caption }))} /></div>
+            return <div key={b.id} className="fig"><Gallery photos={rels<Media>(b.images).map((m) => ({ media: m, caption: m.caption }))} /></div>
           case 'quote':
             return <blockquote key={b.id}><p>{b.text}</p>{b.source && <footer>{b.source}</footer>}</blockquote>
           case 'link':

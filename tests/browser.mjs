@@ -52,8 +52,21 @@ export async function browserTests({ base, mails, shots }, t) {
     })
     await t('スマートフォン：主要な操作部品が44px以上', async () => {
       await m.goto(base, { waitUntil: 'load' })
-      const small = await m.locator('.burger:visible, .header__search, .sns a, .cta a, .btn:visible, .genres a').evaluateAll((els) => els.filter((e) => { const r = e.getBoundingClientRect(); return r.width < 44 || r.height < 44 }).map((e) => e.className))
+      const small = await m.locator('.burger:visible, .header__search, .sns a, .cta a, .btn:visible, .entries a, .footer li a').evaluateAll((els) => els.filter((e) => { const r = e.getBoundingClientRect(); return r.width < 44 || r.height < 44 }).map((e) => e.className))
       assert.deepEqual(small, [])
+      await m.goto(`${base}/interview/toko-minase`, { waitUntil: 'load' })
+      assert.deepEqual(await m.locator('.share a, .share button').evaluateAll((els) => els.filter((e) => { const r = e.getBoundingClientRect(); return r.width < 44 || r.height < 44 }).length), 0)
+    })
+    await t('スマートフォン（390px）：TOPの並び順と写真の寸法がデザインどおり', async () => {
+      await m.goto(base, { waitUntil: 'load' })
+      const r = await m.evaluate(() => {
+        const y = (s) => document.querySelector(s).getBoundingClientRect().top
+        const pic = document.querySelector('.top__pic').getBoundingClientRect()
+        return { order: [y('.top__pic'), y('.top__main'), y('.top__popular'), y('.entries'), y('.top ~ .sec'), y('.split'), y('.cta'), y('.sns'), y('.footer')], pic: [pic.width, pic.height], hidden: ['.genres', '.top__qa'].map((s) => getComputedStyle(document.querySelector(s)).display) }
+      })
+      assert.deepEqual(r.order, [...r.order].sort((a, b) => a - b))
+      assert.deepEqual(r.hidden, ['none', 'none'])
+      assert.ok(Math.abs(r.pic[0] / r.pic[1] - 303 / 145) < 0.03)
     })
 
     const pc = await browser.newContext({ viewport: { width: 1440, height: 900 } })
@@ -65,6 +78,31 @@ export async function browserTests({ base, mails, shots }, t) {
         const ys = await p.locator('.gnav a').evaluateAll((a) => a.map((x) => Math.round(x.getBoundingClientRect().top)))
         assert.equal(ys.length, 7); assert.equal(new Set(ys).size, 1); assert.ok(await p.locator('.header__contact').isVisible())
       }
+    })
+    await t('PC（1440px）：主要な寸法がデザインどおり', async () => {
+      await p.setViewportSize({ width: 1440, height: 900 })
+      const spec = {
+        '/': { '.header': [1440, 96], '.top__pic': [762, 321], '.genres': [422, 321], '.entries a': [422, 90], '.grid3 .photo': [364, 211], '.split .photo': [762, 321], '.btn--wide': [700, 54], '.cta a': [364, 213], '.sns a': [65, 65] },
+        '/interview': { '.catsel summary': [357] },
+        '/interview/toko-minase': { '.article__pic': [1176, 378], '.prose > .rich': [690], '.prose > h2': [690], '.prose > .fig--normal .photo': [592, 378], '.article__links .btn': [268, 48] },
+        '/feature': { '.rows__pic .photo': [616, 154] },
+        '/feature/kohi-kagerou': { '.article__pic': [1177, 378], '.fig--normal .photo': [884, 319], '.panel--link': [884, 319] },
+        '/photographers-eye/minase-hakumei': { '.eye__pic': [593], '.eye__text': [420], '.btn--person': [303, 54], '.btn--eye': [391, 72] },
+        '/interview-request': { '.terms': [920], '.btn--guide': [356, 84] },
+      }
+      const bad = []
+      for (const [url, items] of Object.entries(spec)) {
+        await p.goto(base + url, { waitUntil: 'load' })
+        const got = await p.evaluate((sel) => sel.map((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r && [r.width, r.height] }), Object.keys(items))
+        Object.entries(items).forEach(([s, want], i) => { if (!got[i] || want.some((v, k) => Math.abs(v - got[i][k]) > 6)) bad.push(`${url} ${s} 期待${want} 実際${got[i]?.map(Math.round)}`) })
+      }
+      assert.deepEqual(bad, [])
+    })
+    await t('最新記事：カテゴリーのドロップダウンで絞り込める', async () => {
+      await p.goto(`${base}/interview`, { waitUntil: 'load' })
+      await p.locator('.catsel summary').click(); await p.locator('.catsel').getByRole('link', { name: 'Sports' }).click()
+      await p.waitForURL('**/category/sports'); await p.locator('.catsel summary', { hasText: 'Sports' }).waitFor()
+      assert.equal(await p.locator('.catsel').getAttribute('open'), null)
     })
     await t('案内ページからフォームへ：種別が選択済みになる', async () => {
       for (const [url, v] of [['/interview-request', 'interview'], ['/shooting-request', 'shooting'], ['/sponsorship', 'sponsorship'], ['/feature/kohi-kagerou', 'feature']]) {
@@ -85,14 +123,14 @@ export async function browserTests({ base, mails, shots }, t) {
     })
     await t('フォーム：送信→完了画面→管理者通知と自動返信メール', async () => {
       await p.goto(`${base}/contact?type=interview`, { waitUntil: 'load' })
-      await p.fill('#name', '試験 花子'); await p.fill('#organization', 'テスト商会'); await p.fill('#email', 'hanako@example.com'); await p.fill('#message', '取材をお願いしたいです。\n二行目'); await p.check('#consent')
+      await p.fill('#name', '試験 花子'); await p.fill('#email', 'hanako@example.com'); await p.fill('#message', '取材をお願いしたいです。\n二行目'); await p.check('#consent')
       await p.waitForTimeout(2100)
       await p.getByRole('button', { name: '送信する' }).dblclick()
       await p.waitForURL('**/contact/thanks'); await p.getByRole('heading', { name: 'お問い合わせを受け付けました' }).waitFor()
       await p.waitForTimeout(500)
       assert.equal(mails.length, 2, `二重送信されず2通のみ（実際 ${mails.length}）`)
       const [a, b] = mails.map(decode)
-      assert.match(a.head, /To: editor@example\.com/); assert.match(a.head, /Reply-To: hanako@example\.com/); assert.match(a.body, /取材依頼[\s\S]*テスト商会[\s\S]*二行目/)
+      assert.match(a.head, /To: editor@example\.com/); assert.match(a.head, /Reply-To: hanako@example\.com/); assert.match(a.body, /お問い合わせ内容：取材依頼[\s\S]*試験 花子[\s\S]*二行目/)
       assert.match(b.head, /To: hanako@example\.com/); assert.match(b.body, /試験 花子 様/)
     })
     await t('フォーム：迷惑送信は破棄される', async () => {
@@ -105,9 +143,9 @@ export async function browserTests({ base, mails, shots }, t) {
     })
     await t('SNS共有：リンク先とURLコピー', async () => {
       await p.goto(`${base}/interview/toko-minase`, { waitUntil: 'load' })
-      const hrefs = await p.locator('.share a').evaluateAll((a) => a.map((x) => x.href))
+      const hrefs = await p.locator('.article__bar .share a').evaluateAll((a) => a.map((x) => x.href))
       assert.equal(hrefs.length, 3); for (const h of hrefs) assert.match(decodeURIComponent(h), /\/interview\/toko-minase/)
-      await p.getByRole('button', { name: 'URLをコピー' }).click(); await p.getByText('URLをコピーしました').waitFor()
+      await p.getByRole('button', { name: 'URLをコピー' }).first().click(); await p.getByText('URLをコピーしました').waitFor()
       assert.match(await p.evaluate(() => navigator.clipboard.readText()), /\/interview\/toko-minase$/)
     })
     await t('写真ギャラリー：拡大・送り・閉じる', async () => {

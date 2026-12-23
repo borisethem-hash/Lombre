@@ -5,7 +5,7 @@ import { useRef, useState } from 'react'
 
 export type GalleryPhoto = { media: Media; caption?: string | null }
 
-/** 縦横比を保ったまま行を揃えて並べ、タップで拡大表示するギャラリー */
+/** 枚数に関わらず3列（スマートフォンは1列）で並べ、タップで写真全体を拡大表示するギャラリー */
 export function Gallery({ photos }: { photos: GalleryPhoto[] }) {
   const ref = useRef<HTMLDialogElement>(null)
   const [i, setI] = useState(0)
@@ -16,19 +16,16 @@ export function Gallery({ photos }: { photos: GalleryPhoto[] }) {
   return (
     <>
       <ul className="gallery">
-        {list.map(({ media, caption }, n) => {
-          const r = (media.width ?? 3) / (media.height ?? 2)
-          return (
-            <li key={`${media.id}-${n}`} style={{ '--r': r } as React.CSSProperties}>
-              <button type="button" aria-label={`${media.alt}を拡大する`} onClick={() => { setI(n); ref.current?.showModal() }}>
-                <span className="photo shade" style={{ aspectRatio: r }}>
-                  <Image src={media.url!} alt={media.alt} fill sizes="(min-width: 1120px) 520px, (min-width: 640px) 50vw, 100vw" />
-                </span>
-              </button>
-              {caption && <p className="gallery__cap">{caption}</p>}
-            </li>
-          )
-        })}
+        {list.map(({ media, caption }, n) => (
+          <li key={`${media.id}-${n}`}>
+            <button type="button" aria-label={`${media.alt}を拡大する`} onClick={() => { setI(n); ref.current?.showModal() }}>
+              <span className="photo">
+                <Image src={media.url!} alt={media.alt} fill sizes="(min-width: 1260px) 390px, (min-width: 640px) 33vw, 100vw" style={{ objectPosition: `${media.focalX ?? 50}% ${media.focalY ?? 50}%` }} />
+              </span>
+            </button>
+            {caption && <p className="gallery__cap">{caption}</p>}
+          </li>
+        ))}
       </ul>
       <dialog
         ref={ref} className="lightbox" aria-label="写真の拡大表示"

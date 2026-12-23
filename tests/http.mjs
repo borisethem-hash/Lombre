@@ -25,7 +25,7 @@ export async function httpTests({ base }, t) {
   })
   await t('カテゴリーで絞り込まれる', () => {
     assert.match(html['/category/sports'], /早瀬 航/)
-    const grid = html['/category/sports'].split('class="grid3"')[1].split('class="shead"')[0]
+    const grid = html['/category/sports'].split('class="grid3"')[1].split('class="shead')[0]
     assert.doesNotMatch(grid, /真壁 拓海/)
   })
   await t('インタビューとPhotographer’s Eyeが相互リンクする', () => {

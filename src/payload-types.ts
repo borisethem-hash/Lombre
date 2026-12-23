@@ -1217,6 +1217,9 @@ export interface InterviewRequest {
   id: number;
   title: string;
   lead?: string | null;
+  /**
+   * ページには表示されません。SNSで共有されたときに使われます。
+   */
   image?: (number | null) | Media;
   sections?:
     | {
@@ -1237,6 +1240,9 @@ export interface ShootingRequest {
   id: number;
   title: string;
   lead?: string | null;
+  /**
+   * ページには表示されません。SNSで共有されたときに使われます。
+   */
   image?: (number | null) | Media;
   sections?:
     | {
@@ -1257,6 +1263,9 @@ export interface Sponsorship {
   id: number;
   title: string;
   lead?: string | null;
+  /**
+   * ページには表示されません。SNSで共有されたときに使われます。
+   */
   image?: (number | null) | Media;
   sections?:
     | {
@@ -1321,7 +1330,7 @@ export interface SiteSetting {
     | null;
   popularDays: number;
   /**
-   * 初期リリースに含めない場合はオフにしてください（検索ページも非公開になります）。
+   * オンにすると、ヘッダーに検索アイコンが付き、検索ページが公開されます。
    */
   showSearch?: boolean | null;
   gaId?: string | null;
