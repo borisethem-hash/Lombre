@@ -4,11 +4,11 @@
 
 - フロントエンド：Next.js 16（App Router）／React 19／TypeScript
 - CMS：Payload CMS 3（`/admin`、日本語表示）
-- データベース：SQLite（libSQL）。サーバーレス環境では Turso に接続先を変えるだけで移行できます
+- データベース：SQLite（libSQL）。Vercel では Turso を使用します
 
 ## はじめかた
 
-必要なもの：Node.js 24.22.3 以上（または 22.23.5 以上）
+必要なもの：Node.js 24
 
 ```bash
 npm install
@@ -24,8 +24,9 @@ npm start                # http://localhost:3000
 
 | コマンド | 内容 |
 | --- | --- |
-| `npm run dev` | 開発サーバー |
+| `npm run dev` | 開発サーバー（http://localhost:3000） |
 | `npm run build` / `npm start` | 本番ビルド／起動 |
+| `npm run build:vercel` | Vercel 用ビルド（Vercel が自動で実行。[手順](docs/system.md)） |
 | `npm run setup` | マイグレーション適用＋サンプル登録（記事が1件でもあれば登録しない） |
 | `npm run migrate:create 名前` → `npm run migrate` | CMSの項目を変更したときのDB更新 |
 | `npm run generate:types` | CMSの型定義を再生成 |

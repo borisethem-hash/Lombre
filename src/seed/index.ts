@@ -1,8 +1,10 @@
 /**
  * サンプルデータの投入: npm run seed
  * 記事が1件でもある場合は何もしません（既存データは上書き・削除しません）。
+ * SEED_ONLY_IF_UNUSED=true のとき（Vercel の本番デプロイ）は、アカウントが作成済みの場合も何もしません。
  */
 import config from '@payload-config'
+import { randomBytes } from 'crypto'
 import path from 'path'
 import { getPayload } from 'payload'
 import { fileURLToPath } from 'url'
@@ -23,8 +25,9 @@ const rich = (text: string) => ({
 const daysAgo = (d: number) => new Date(Date.now() - d * 864e5 - 36e5).toISOString()
 
 const { totalDocs } = await payload.count({ collection: 'interviews' })
-if (totalDocs > 0) {
-  payload.logger.info('記事が既に登録されているため、サンプルデータは投入しませんでした。')
+const inUse = process.env.SEED_ONLY_IF_UNUSED === 'true' && (await payload.count({ collection: 'users' })).totalDocs > 0
+if (totalDocs > 0 || inUse) {
+  payload.logger.info('既に使用されているデータベースのため、サンプルデータは投入しませんでした。')
   process.exit(0)
 }
 
@@ -194,5 +197,9 @@ await payload.updateGlobal({
   slug: 'company',
   data: { rows: [['メディア名', 'L’ombre（ロンブル）'], ['運営者名', '（正式名称を記載）'], ['代表者', '（氏名を記載）'], ['所在地', '（住所を記載）'], ['事業内容', 'Webメディアの企画・運営\n取材・撮影・記事制作'], ['お問い合わせ先', 'お問い合わせフォームよりご連絡ください']].map(([label, value]) => ({ label, value })) },
 })
+// サンプル表示用：誰も知らないパスワードのアカウントを1件置き、「最初のアカウント」を第三者が登録できないようにする
+if (process.env.SEED_LOCK_ADMIN === 'true') {
+  await payload.create({ collection: 'users', data: { name: 'locked', email: 'locked@example.invalid', password: randomBytes(32).toString('hex'), role: 'admin' } })
+}
 payload.logger.info('サンプルデータの投入が完了しました。')
 process.exit(0)

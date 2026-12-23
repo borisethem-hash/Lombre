@@ -2,6 +2,7 @@ import { withPayload } from '@payloadcms/next/withPayload'
 import type { NextConfig } from 'next'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { ON_VERCEL, SAMPLE_DIR, SAMPLE_MODE } from './src/lib/deploy'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -26,9 +27,18 @@ const nextConfig: NextConfig = {
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
         { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+        // 架空のサンプル記事が検索結果に載らないようにする
+        ...(SAMPLE_MODE ? [{ key: 'X-Robots-Tag', value: 'noindex' }] : []),
       ],
     }]
   },
+  // 自動検出されない実行時ファイル（OS別のネイティブ部品、サンプルデータ）を Vercel の関数に同梱する
+  outputFileTracingIncludes: ON_VERCEL
+    ? {
+        '/**': ['./node_modules/@libsql/linux-x64-gnu/**', './node_modules/@img/sharp-linux-x64/**', './node_modules/@img/sharp-libvips-linux-x64/**', ...(SAMPLE_MODE ? [`./${SAMPLE_DIR}/lombre.db`] : [])],
+        ...(SAMPLE_MODE ? { '/api/**': [`./${SAMPLE_DIR}/media/**`] } : {}),
+      }
+    : undefined,
   turbopack: { root: path.resolve(dirname) },
 }
 

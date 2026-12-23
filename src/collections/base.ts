@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 import path from 'path'
 import { isAdmin, isAdminField, isEditorUp, isLoggedIn, roleOf } from '../access'
 import { refreshAfterChange, refreshAfterDelete } from '../hooks'
+import { ON_VERCEL, SAMPLE_DIR, SAMPLE_MODE } from '../lib/deploy'
 
 const refreshHooks = { afterChange: [refreshAfterChange], afterDelete: [refreshAfterDelete] }
 const slugField = {
@@ -12,7 +13,7 @@ const slugField = {
 export const Users: CollectionConfig = {
   slug: 'users',
   labels: { singular: 'アカウント', plural: 'アカウント' },
-  auth: { maxLoginAttempts: 5, lockTime: 10 * 60 * 1000, tokenExpiration: 60 * 60 * 8, cookies: { sameSite: 'Lax', secure: process.env.COOKIE_SECURE === 'true' } },
+  auth: { maxLoginAttempts: 5, lockTime: 10 * 60 * 1000, tokenExpiration: 60 * 60 * 8, cookies: { sameSite: 'Lax', secure: ON_VERCEL || process.env.COOKIE_SECURE === 'true' } },
   admin: { group: '設定', useAsTitle: 'name', defaultColumns: ['name', 'email', 'role'] },
   access: {
     read: ({ req }) => (['admin', 'editor'].includes(roleOf(req) ?? '') ? true : req.user ? { id: { equals: req.user.id } } : false),
@@ -55,7 +56,7 @@ export const Media: CollectionConfig = {
   access: { read: () => true, create: isLoggedIn, update: isLoggedIn, delete: isEditorUp },
   hooks: refreshHooks,
   upload: {
-    staticDir: path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.MEDIA_DIR || 'media'),
+    staticDir: path.resolve(/*turbopackIgnore: true*/ process.cwd(), SAMPLE_MODE ? `${SAMPLE_DIR}/media` : process.env.MEDIA_DIR || 'media'),
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/avif'],
     focalPoint: true,
     // 原本は長辺2800pxまで。実際の配信サイズと WebP/AVIF への変換は next/image が画面幅ごとに行う
